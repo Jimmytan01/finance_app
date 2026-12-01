@@ -8,6 +8,7 @@ import '../../../core/auth/auth_providers.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/sync/sync_service.dart';
+import '../../../features/categories/screens/manage_categories_screen.dart';
 import '../../../features/transactions/providers/transaction_providers.dart';
 import '../../../features/transactions/services/transaction_service.dart';
  
@@ -51,6 +52,17 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsSection(
             title: 'Data',
             tiles: [
+              _SettingsTile(
+                icon:     Icons.category_outlined,
+                title:    'Kelola Kategori',
+                subtitle: 'Tambah, ubah, atau hapus kategori transaksi',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ManageCategoriesScreen(),
+                  ),
+                ),
+                color: Theme.of(context).colorScheme.primary,
+              ),
               _SettingsTile(
                 icon:     Icons.cloud_download_outlined,
                 title:    'Pull ulang dari server',

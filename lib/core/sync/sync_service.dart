@@ -443,6 +443,45 @@ class SyncService {
         stackTrace: stackTrace,
       );
     }
+
+    // Reconcile deleted categories (hanya jika tidak dipakai lokal)
+    try {
+      final serverCategoryRows = await _supabase
+          .from('categories')
+          .select('id')
+          .eq('user_id', _userId);
+
+      final serverCategoryIds = (serverCategoryRows as List)
+          .map((r) => r['id'] as String)
+          .toSet();
+
+      final localCategoryRows = await (_db.select(_db.categories)
+            ..where((c) => c.userId.equals(_userId)))
+          .get();
+
+      for (final local in localCategoryRows) {
+        if (!serverCategoryIds.contains(local.id)) {
+          final usedItems = await (_db.select(_db.transactionItems)
+                ..where((t) => t.categoryId.equals(local.id)))
+              .get();
+          if (usedItems.isEmpty) {
+            await (_db.delete(_db.categoryBudgets)
+                  ..where((b) => b.categoryId.equals(local.id)))
+                .go();
+            await (_db.delete(_db.categories)
+                  ..where((c) => c.id.equals(local.id)))
+                .go();
+          }
+        }
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Could not reconcile deleted categories',
+        scope: 'sync',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
  
   // ── Initial pull ──────────────────────────────────────────

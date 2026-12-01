@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/category_visuals.dart';
 import '../../../features/transactions/providers/transaction_providers.dart';
 import '../../../features/transactions/screens/transaction_detail_screen.dart';
 import '../../../features/transactions/services/transaction_service.dart';
@@ -157,18 +158,12 @@ class _FilterChips extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(historyFilterProvider.notifier);
  
-    // hanya tampilkan 4 kategori ini, dengan urutan yang konsisten
-    const allowedNames = ['Makan', 'Transport', 'Kebutuhan', 'Laundry'];
-    final filteredCats = categories
-        .where((c) => allowedNames
-            .any((n) => n.toLowerCase() == c.name.toLowerCase()))
-        .toList()
-      ..sort((a, b) =>
-          allowedNames.indexWhere(
-              (n) => n.toLowerCase() == a.name.toLowerCase()) -
-          allowedNames.indexWhere(
-              (n) => n.toLowerCase() == b.name.toLowerCase()));
- 
+    final sortedCats = [...categories]
+      ..sort((a, b) {
+        if (a.isDefault != b.isDefault) return a.isDefault ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+
     return SizedBox(
       height: 44,
       child: ListView(
@@ -184,21 +179,23 @@ class _FilterChips extends ConsumerWidget {
               onSelected: (_) => notifier.setCategory(null),
             ),
           ),
-          ...filteredCats.map((c) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  avatar: Icon(
-                    _iconFromString(c.icon),
-                    size:  14,
-                    color: _hexToColor(c.color),
-                  ),
-                  label:     Text(c.name),
-                  selected:  activeFilter.categoryId == c.id,
-                  onSelected: (_) => notifier.setCategory(
-                    activeFilter.categoryId == c.id ? null : c.id,
-                  ),
+          ...sortedCats.map((c) {
+            final iconData = CategoryVisuals.iconFromString(c.icon);
+            final color = CategoryVisuals.hexToColor(c.color);
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilterChip(
+                avatar: iconData != null
+                    ? Icon(iconData, size: 14, color: color)
+                    : null,
+                label:     Text(c.name),
+                selected:  activeFilter.categoryId == c.id,
+                onSelected: (_) => notifier.setCategory(
+                  activeFilter.categoryId == c.id ? null : c.id,
                 ),
-              )),
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -475,26 +472,4 @@ class _EmptyHistory extends StatelessWidget {
       ),
     );
   }
-}
-
-// ── Helpers (sama dengan di file lain, nanti bisa di-extract ke utils) ──
-Color _hexToColor(String hex) {
-  try {
-    return Color(int.parse(hex.replaceFirst('#', '0xFF')));
-  } catch (_) {
-    return Colors.grey;
-  }
-}
-
-IconData _iconFromString(String name) {
-  const map = <String, IconData>{
-    'restaurant':            Icons.restaurant,
-    'directions_car':        Icons.directions_car,
-    'shopping_bag':          Icons.shopping_bag,
-    'local_laundry_service': Icons.local_laundry_service,
-    'movie':                 Icons.movie,
-    'local_hospital':        Icons.local_hospital,
-    'more_horiz':            Icons.more_horiz,
-  };
-  return map[name] ?? Icons.category;
 }

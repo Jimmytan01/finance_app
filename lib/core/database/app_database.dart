@@ -438,8 +438,12 @@ class TransactionDao extends DatabaseAccessor<AppDatabase>
   }
 
   // Hapus transaksi beserta items-nya (cascade via FK)
-  Future<void> deleteTransaction(String txId) =>
-      (delete(transactions)..where((t) => t.id.equals(txId))).go();
+  Future<void> deleteTransaction(String txId) => transaction(() async {
+        await (delete(transactionItems)
+              ..where((i) => i.transactionId.equals(txId)))
+            .go();
+        await (delete(transactions)..where((t) => t.id.equals(txId))).go();
+      });
 
   // Ambil semua items milik satu transaksi
   Future<List<TransactionItem>> getItemsByTxId(String txId) =>
@@ -735,7 +739,7 @@ class BillDao extends DatabaseAccessor<AppDatabase> with _$BillDaoMixin {
 }
 
 // ---- CategoryDao ----
-@DriftAccessor(tables: [Categories])
+@DriftAccessor(tables: [Categories, TransactionItems, CategoryBudgets])
 class CategoryDao extends DatabaseAccessor<AppDatabase>
     with _$CategoryDaoMixin {
   CategoryDao(super.db);
@@ -744,6 +748,43 @@ class CategoryDao extends DatabaseAccessor<AppDatabase>
         ..where((c) => c.userId.equals(userId))
         ..orderBy([(c) => OrderingTerm.asc(c.name)]))
       .get();
+
+  Future<Category?> getById(String id) =>
+      (select(categories)..where((c) => c.id.equals(id))).getSingleOrNull();
+
+  Future<bool> isNameTaken(
+    String userId,
+    String name, {
+    String? excludeId,
+  }) async {
+    final normalized = name.trim().toLowerCase();
+    final rows =
+        await (select(categories)..where((c) => c.userId.equals(userId))).get();
+    return rows.any(
+      (c) => c.id != excludeId && c.name.trim().toLowerCase() == normalized,
+    );
+  }
+
+  Future<int> countTransactionItemsByCategory(String categoryId) async {
+    final query = select(db.transactionItems).join([
+      innerJoin(
+        db.transactions,
+        db.transactions.id.equalsExp(db.transactionItems.transactionId),
+      ),
+    ])
+      ..where(db.transactionItems.categoryId.equals(categoryId));
+    final rows = await query.get();
+    return rows.length;
+  }
+
+  Future<void> deleteById(String categoryId) async {
+    await transaction(() async {
+      await (delete(db.categoryBudgets)
+            ..where((b) => b.categoryId.equals(categoryId)))
+          .go();
+      await (delete(categories)..where((c) => c.id.equals(categoryId))).go();
+    });
+  }
 
   Future<void> upsert(CategoriesCompanion cat) =>
       into(categories).insertOnConflictUpdate(cat);

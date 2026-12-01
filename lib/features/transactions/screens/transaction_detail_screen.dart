@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_providers.dart';
+import '../../../core/utils/category_visuals.dart';
 import '../models/receipt_models.dart';
 import '../providers/receipt_providers.dart';
 import '../providers/transaction_providers.dart';
@@ -225,23 +226,28 @@ class _DetailBody extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    Icon(
-                      cat != null
-                          ? _iconFromString(cat.icon)
-                          : Icons.category_outlined,
-                      size: 16,
-                      color: cat != null
-                          ? _hexToColor(cat.color)
-                          : cs.onSurface.withOpacity(0.4),
-                    ),
-                    const SizedBox(width: 6),
+                    if (cat == null) ...[
+                      Icon(
+                        Icons.category_outlined,
+                        size: 16,
+                        color: cs.onSurface.withOpacity(0.4),
+                      ),
+                      const SizedBox(width: 6),
+                    ] else if (CategoryVisuals.iconFromString(cat.icon) != null) ...[
+                      Icon(
+                        CategoryVisuals.iconFromString(cat.icon),
+                        size: 16,
+                        color: CategoryVisuals.hexToColor(cat.color),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     Text(
                       cat?.name ?? 'Tanpa Kategori',
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: cat != null
-                              ? _hexToColor(cat.color)
+                              ? CategoryVisuals.hexToColor(cat.color)
                               : cs.onSurface.withOpacity(0.5)),
                     ),
                     const Spacer(),
@@ -520,26 +526,4 @@ class _InfoRow extends StatelessWidget {
       ],
     );
   }
-}
-
-// ── Helpers ───────────────────────────────────────────────
-Color _hexToColor(String hex) {
-  try {
-    return Color(int.parse(hex.replaceFirst('#', '0xFF')));
-  } catch (_) {
-    return Colors.grey;
-  }
-}
-
-IconData _iconFromString(String name) {
-  const map = <String, IconData>{
-    'restaurant': Icons.restaurant,
-    'directions_car': Icons.directions_car,
-    'shopping_bag': Icons.shopping_bag,
-    'local_laundry_service': Icons.local_laundry_service,
-    'movie': Icons.movie,
-    'local_hospital': Icons.local_hospital,
-    'more_horiz': Icons.more_horiz,
-  };
-  return map[name] ?? Icons.category;
 }

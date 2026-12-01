@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/category_visuals.dart';
 import '../providers/transaction_providers.dart';
 import '../services/transaction_service.dart';
 import 'add_transaction_screen.dart';
@@ -208,7 +209,8 @@ class _CategoryBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct   = total > 0 ? (summary.total / total).clamp(0.0, 1.0) : 0.0;
-    final color = _hexToColor(summary.color);
+    final color = CategoryVisuals.hexToColor(summary.color);
+    final iconData = CategoryVisuals.iconFromString(summary.icon);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -217,12 +219,14 @@ class _CategoryBar extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                _iconFromString(summary.icon),
-                size: 14,
-                color: onPrimaryContainer.withOpacity(0.8),
-              ),
-              const SizedBox(width: 6),
+              if (iconData != null) ...[
+                Icon(
+                  iconData,
+                  size: 14,
+                  color: onPrimaryContainer.withOpacity(0.8),
+                ),
+                const SizedBox(width: 6),
+              ],
               Text(
                 summary.categoryName,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -420,26 +424,4 @@ class _SummaryShimmer extends StatelessWidget {
       ),
     );
   }
-}
-
-// ── Helpers ────────────────────────────────────────────────
-Color _hexToColor(String hex) {
-  try {
-    return Color(int.parse(hex.replaceFirst('#', '0xFF')));
-  } catch (_) {
-    return Colors.grey;
-  }
-}
-
-IconData _iconFromString(String name) {
-  const map = <String, IconData>{
-    'restaurant':               Icons.restaurant,
-    'directions_car':           Icons.directions_car,
-    'shopping_bag':             Icons.shopping_bag,
-    'local_laundry_service':    Icons.local_laundry_service,
-    'movie':                    Icons.movie,
-    'local_hospital':           Icons.local_hospital,
-    'more_horiz':               Icons.more_horiz,
-  };
-  return map[name] ?? Icons.category;
 }

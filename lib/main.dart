@@ -11,6 +11,7 @@ import 'core/auth/auth_providers.dart';
 import 'core/providers/database_providers.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/bill/screens/bill_list_screen.dart';
+import 'features/categories/providers/category_providers.dart';
 import 'features/history/screens/history_screen.dart';
 import 'features/report/screens/report_screen.dart';
 import 'features/settings/screens/settings_screen.dart';
@@ -90,6 +91,9 @@ Future<void> _startApplication() async {
         // Override transactionService ke versi yang sync-aware
         transactionServiceProvider.overrideWith((ref) {
           return ref.watch(syncAwareTransactionServiceProvider);
+        }),
+        categoryServiceProvider.overrideWith((ref) {
+          return ref.watch(syncAwareCategoryServiceProvider);
         }),
       ],
       child: const FinanceApp(),

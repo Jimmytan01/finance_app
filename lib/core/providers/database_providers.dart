@@ -2,12 +2,14 @@
 // Di-expose ke seluruh app via Riverpod.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/categories/services/category_service.dart';
 import '../../features/transactions/providers/transaction_providers.dart';
 import '../../features/transactions/services/transaction_service.dart';
 import '../../features/budget/repositories/budget_repository.dart';
 import '../auth/auth_providers.dart';
 import '../database/app_database.dart';
 import '../sync/sync_aware_budget_service.dart';
+import '../sync/sync_aware_category_service.dart';
 import '../sync/sync_aware_service.dart';
 
 // ── Singleton database ──────────────────────────────────────
@@ -48,6 +50,14 @@ final syncAwareBudgetServiceProvider = Provider<SyncAwareBudgetService>((ref) {
 final syncNowProvider = Provider<Future<void> Function()>((ref) => () async {
       await ref.read(syncNotifierProvider.notifier).sync();
     });
+
+final syncAwareCategoryServiceProvider = Provider<CategoryService>((ref) {
+  return SyncAwareCategoryService(
+    categoryDao: ref.watch(categoryDaoProvider),
+    userId: ref.watch(currentUserIdProvider),
+    syncService: ref.watch(syncNotifierProvider).valueOrNull,
+  );
+});
 
 final syncAwareTransactionServiceProvider = Provider<TransactionService>((ref) {
   final repository = ref.watch(transactionRepositoryProvider);

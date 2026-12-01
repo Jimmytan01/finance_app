@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/category_visuals.dart';
+import '../../categories/widgets/category_form_sheet.dart';
 import '../models/receipt_models.dart';
 import '../providers/receipt_providers.dart';
 import '../providers/transaction_providers.dart';
@@ -653,16 +655,11 @@ class _ItemCardState extends State<_ItemCard> {
     final cs = Theme.of(context).colorScheme;
     final item = widget.item;
 
-    final allowedNames = ['Makan', 'Transport', 'Kebutuhan', 'Laundry'];
-    final filteredCats = widget.categories
-        .where((c) =>
-            allowedNames.any((n) => n.toLowerCase() == c.name.toLowerCase()))
-        .toList()
-      ..sort((a, b) =>
-          allowedNames
-              .indexWhere((n) => n.toLowerCase() == a.name.toLowerCase()) -
-          allowedNames
-              .indexWhere((n) => n.toLowerCase() == b.name.toLowerCase()));
+    final sortedCats = [...widget.categories]
+      ..sort((a, b) {
+        if (a.isDefault != b.isDefault) return a.isDefault ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
 
     // Preview diskon dalam Rp untuk ditampilkan
     final discountRp = item.discountAmount;
@@ -727,58 +724,84 @@ class _ItemCardState extends State<_ItemCard> {
                 style: TextStyle(
                     fontSize: 12, color: cs.onSurface.withOpacity(0.6))),
             const SizedBox(height: 6),
-            Row(
-              children: filteredCats.map((cat) {
-                final isSelected = item.categoryId == cat.id;
-                return Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: GestureDetector(
-                      onTap: () => widget.onChanged(item.copyWith(
-                        categoryId: isSelected ? null : cat.id,
-                        clearCategory: isSelected,
-                      )),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ...sortedCats.map((cat) {
+                  final isSelected = item.categoryId == cat.id;
+                  final catColor = CategoryVisuals.hexToColor(cat.color);
+                  final catIcon = CategoryVisuals.iconFromString(cat.icon);
+                  return GestureDetector(
+                    onTap: () => widget.onChanged(item.copyWith(
+                      categoryId: isSelected ? null : cat.id,
+                      clearCategory: isSelected,
+                    )),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? catColor.withOpacity(0.15)
+                            : cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
                           color: isSelected
-                              ? _hexToColor(cat.color).withOpacity(0.15)
-                              : cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected
-                                ? _hexToColor(cat.color)
-                                : cs.outline.withOpacity(0.2),
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(_iconFromString(cat.icon),
-                                size: 18,
-                                color: isSelected
-                                    ? _hexToColor(cat.color)
-                                    : cs.onSurface.withOpacity(0.4)),
-                            const SizedBox(height: 3),
-                            Text(cat.name,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                  color: isSelected
-                                      ? _hexToColor(cat.color)
-                                      : cs.onSurface.withOpacity(0.55),
-                                ),
-                                textAlign: TextAlign.center),
-                          ],
+                              ? catColor
+                              : cs.outline.withOpacity(0.2),
+                          width: isSelected ? 1.5 : 1,
                         ),
                       ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (catIcon != null) ...[
+                            Icon(catIcon,
+                                size: 16,
+                                color: isSelected
+                                    ? catColor
+                                    : cs.onSurface.withOpacity(0.45)),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            cat.name,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                              color: isSelected
+                                  ? catColor
+                                  : cs.onSurface.withOpacity(0.7),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                ActionChip(
+                  key: ValueKey('add-category-inline-${widget.index}'),
+                  avatar: Icon(Icons.add, size: 16, color: cs.primary),
+                  label: Text(
+                    'Tambah',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.primary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                );
-              }).toList(),
+                  side: BorderSide(color: cs.primary.withOpacity(0.4)),
+                  backgroundColor: cs.primary.withOpacity(0.06),
+                  onPressed: () async {
+                    final created = await showCategoryFormSheet(context);
+                    if (created != null && mounted) {
+                      widget.onChanged(item.copyWith(categoryId: created.id));
+                    }
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 10),
 
@@ -984,21 +1007,3 @@ InputDecoration _inputDec(BuildContext context, String label,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       isDense: true,
     );
-
-Color _hexToColor(String hex) {
-  try {
-    return Color(int.parse(hex.replaceFirst('#', '0xFF')));
-  } catch (_) {
-    return Colors.grey;
-  }
-}
-
-IconData _iconFromString(String name) {
-  const map = <String, IconData>{
-    'restaurant': Icons.restaurant,
-    'directions_car': Icons.directions_car,
-    'shopping_bag': Icons.shopping_bag,
-    'local_laundry_service': Icons.local_laundry_service,
-  };
-  return map[name] ?? Icons.category;
-}

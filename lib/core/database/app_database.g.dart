@@ -9255,6 +9255,10 @@ mixin _$BillDaoMixin on DatabaseAccessor<AppDatabase> {
 }
 mixin _$CategoryDaoMixin on DatabaseAccessor<AppDatabase> {
   $CategoriesTable get categories => attachedDatabase.categories;
+  $TransactionsTable get transactions => attachedDatabase.transactions;
+  $TransactionItemsTable get transactionItems =>
+      attachedDatabase.transactionItems;
+  $CategoryBudgetsTable get categoryBudgets => attachedDatabase.categoryBudgets;
 }
 mixin _$SyncQueueDaoMixin on DatabaseAccessor<AppDatabase> {
   $SyncQueueTable get syncQueue => attachedDatabase.syncQueue;

@@ -13,6 +13,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/category_visuals.dart';
 import '../../budget/providers/budget_providers.dart';
 import '../../budget/screens/budget_screen.dart';
 import '../../../features/transactions/providers/transaction_providers.dart';
@@ -469,7 +470,7 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
       final pct = total > 0 ? (e.value.total / total) : 0.0;
       return PieChartSectionData(
         value: e.value.total,
-        color: _hexToColor(e.value.color),
+        color: CategoryVisuals.hexToColor(e.value.color),
         radius: isTouched ? 64 : 56,
         // Tampilkan persen hanya kalau porsinya cukup besar (> 5%)
         // biar label tidak saling tumpuk
@@ -530,7 +531,7 @@ class _CategoryBreakdownState extends State<_CategoryBreakdown> {
                             width: 10,
                             height: 10,
                             decoration: BoxDecoration(
-                              color: _hexToColor(e.value.color),
+                              color: CategoryVisuals.hexToColor(e.value.color),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -596,7 +597,7 @@ class _CategoryTile extends StatelessWidget {
                     builder: (_) => CategoryReportScreen(
                       categoryId: summary.categoryId!,
                       categoryName: summary.categoryName,
-                      color: _hexToColor(summary.color),
+                      color: CategoryVisuals.hexToColor(summary.color),
                     ),
                   ),
                 ),
@@ -606,12 +607,14 @@ class _CategoryTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    _iconFromString(summary.icon),
-                    size: 18,
-                    color: _hexToColor(summary.color),
-                  ),
-                  const SizedBox(width: 10),
+                  if (CategoryVisuals.iconFromString(summary.icon) != null) ...[
+                    Icon(
+                      CategoryVisuals.iconFromString(summary.icon),
+                      size: 18,
+                      color: CategoryVisuals.hexToColor(summary.color),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: Text(
                       summary.categoryName,
@@ -640,7 +643,7 @@ class _CategoryTile extends StatelessWidget {
                   minHeight: 5,
                   backgroundColor: cs.outline.withOpacity(0.12),
                   valueColor:
-                      AlwaysStoppedAnimation<Color>(_hexToColor(summary.color)),
+                      AlwaysStoppedAnimation<Color>(CategoryVisuals.hexToColor(summary.color)),
                 ),
               ),
             ],
@@ -691,25 +694,4 @@ String _shortMonth(int month) {
     'Des'
   ];
   return names[month];
-}
-
-Color _hexToColor(String hex) {
-  try {
-    return Color(int.parse(hex.replaceFirst('#', '0xFF')));
-  } catch (_) {
-    return Colors.grey;
-  }
-}
-
-IconData _iconFromString(String name) {
-  const map = <String, IconData>{
-    'restaurant': Icons.restaurant,
-    'directions_car': Icons.directions_car,
-    'shopping_bag': Icons.shopping_bag,
-    'local_laundry_service': Icons.local_laundry_service,
-    'movie': Icons.movie,
-    'local_hospital': Icons.local_hospital,
-    'more_horiz': Icons.more_horiz,
-  };
-  return map[name] ?? Icons.category;
 }
