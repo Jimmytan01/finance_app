@@ -104,7 +104,7 @@ class FinanceApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title:                      'Finansialku',
+      title:                      'SakuRapi',
       debugShowCheckedModeBanner: false,
       theme:                      _buildTheme(Brightness.light),
       darkTheme:                  _buildTheme(Brightness.dark),

@@ -59,10 +59,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               const SizedBox(height: 40),
 
               // ── Logo / header ────────────────────────
-              Icon(Icons.account_balance_wallet_outlined,
-                  size: 48, color: cs.primary),
+              Image.asset(
+                'assets/branding/splash_logo_sakurapi_512.png',
+                width: 56,
+                height: 56,
+              ),
               const SizedBox(height: 16),
-              Text('Finance App',
+              Text('SakuRapi',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       )),

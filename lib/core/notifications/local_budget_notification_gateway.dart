@@ -84,7 +84,7 @@ class LocalBudgetNotificationGateway implements BudgetNotificationGateway {
           requestSoundPermission: false,
         ),
         windows: WindowsInitializationSettings(
-          appName: 'Finansialku',
+          appName: 'SakuRapi',
           appUserModelId: 'FinanceApp.Finansialku',
           guid: '44bcf6e2-c4e4-4c3e-a71f-b337fd0571b4',
         ),

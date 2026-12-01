@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="finance_app"
+        android:label="SakuRapi"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

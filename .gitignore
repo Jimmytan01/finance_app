@@ -47,3 +47,4 @@ app.*.map.json
 # Env variables
 .env
 lib/core/env/env.g.dart
+assets/branding/
