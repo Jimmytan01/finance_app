@@ -5,6 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/category_visuals.dart';
 import '../providers/transaction_providers.dart';
 import '../services/transaction_service.dart';
@@ -22,7 +24,6 @@ class TransactionListScreen extends ConsumerWidget {
     final totalAsync   = ref.watch(monthlyTotalProvider);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -133,8 +134,23 @@ class _MonthHeader extends ConsumerWidget {
             onPressed: month.isCurrentMonth ? null : notifier.goNext,
             style: IconButton.styleFrom(
               backgroundColor: month.isCurrentMonth
-                  ? cs.surfaceContainerHighest.withOpacity(0.4)
+                  ? cs.surfaceContainerHighest.withValues(alpha: 0.4)
                   : cs.surfaceContainerHighest,
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            tooltip: 'Ganti Tema',
+            icon: Icon(
+              Theme.of(context).brightness == Brightness.dark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+              size: 20,
+            ),
+            onPressed: () =>
+                ref.read(themeModeProvider.notifier).toggleLightDark(context),
+            style: IconButton.styleFrom(
+              backgroundColor: cs.surfaceContainerHighest,
             ),
           ),
         ],
@@ -157,37 +173,45 @@ class _MonthlySummaryCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.financeColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('Total bulan ini',
+              Text('Total Pengeluaran',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: cs.onPrimaryContainer.withOpacity(0.7),
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
                       )),
               const Spacer(),
               Text(
                 TransactionService.formatCurrency(total),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: cs.onPrimaryContainer,
+                      letterSpacing: -0.5,
+                      color: cs.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
               ),
             ],
           ),
           if (sorted.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Divider(color: cs.outlineVariant),
             const SizedBox(height: 12),
             // Progress bar tiap kategori
             ...sorted.map((s) => _CategoryBar(
                   summary: s,
                   total:   total,
-                  onPrimaryContainer: cs.onPrimaryContainer,
+                  onSurface: cs.onSurface,
+                  onSurfaceVariant: cs.onSurfaceVariant,
+                  trackColor: cs.surfaceContainerHighest,
                 )),
           ],
         ],
@@ -199,11 +223,15 @@ class _MonthlySummaryCard extends StatelessWidget {
 class _CategoryBar extends StatelessWidget {
   final CategorySummary summary;
   final double total;
-  final Color onPrimaryContainer;
+  final Color onSurface;
+  final Color onSurfaceVariant;
+  final Color trackColor;
   const _CategoryBar({
     required this.summary,
     required this.total,
-    required this.onPrimaryContainer,
+    required this.onSurface,
+    required this.onSurfaceVariant,
+    required this.trackColor,
   });
 
   @override
@@ -213,7 +241,7 @@ class _CategoryBar extends StatelessWidget {
     final iconData = CategoryVisuals.iconFromString(summary.icon);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -223,33 +251,39 @@ class _CategoryBar extends StatelessWidget {
                 Icon(
                   iconData,
                   size: 14,
-                  color: onPrimaryContainer.withOpacity(0.8),
+                  color: color,
                 ),
                 const SizedBox(width: 6),
               ],
-              Text(
-                summary.categoryName,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: onPrimaryContainer.withOpacity(0.8),
-                    ),
+              Expanded(
+                child: Text(
+                  summary.categoryName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 TransactionService.formatCurrency(summary.total),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: onPrimaryContainer,
+                      color: onSurface,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value:           pct,
               minHeight:       6,
-              backgroundColor: onPrimaryContainer.withOpacity(0.15),
+              backgroundColor: trackColor,
               valueColor:      AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -293,16 +327,15 @@ class _TransactionList extends StatelessWidget {
                     date,
                     style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: Theme.of(ctx).colorScheme.onSurface
-                              .withOpacity(0.6),
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                         ),
                   ),
                   const Spacer(),
                   Text(
                     TransactionService.formatCurrency(dayTotal),
                     style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
-                          color: Theme.of(ctx).colorScheme.onSurface
-                              .withOpacity(0.6),
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                   ),
                 ],
@@ -324,30 +357,30 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: cs.outlineVariant.withOpacity(0.5)),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: context.financeColors.cardBorder),
       ),
       child: ListTile(
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: Container(
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: cs.secondaryContainer,
-            borderRadius: BorderRadius.circular(10),
+            color: cs.primaryContainer.withValues(alpha: 0.65),
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(Icons.receipt_long,
-              color: cs.onSecondaryContainer, size: 22),
+          child: Icon(Icons.receipt_long_rounded,
+              color: cs.primary, size: 22),
         ),
         title: Text(
           tx.placeName?.isNotEmpty == true
               ? tx.placeName!
               : 'Tanpa tempat',
-          style: const TextStyle(fontWeight: FontWeight.w500),
+          style: const TextStyle(fontWeight: FontWeight.w600),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -357,13 +390,14 @@ class _TransactionTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 12,
-                    color: cs.onSurface.withOpacity(0.5)))
+                    color: cs.onSurfaceVariant))
             : null,
         trailing: Text(
           TransactionService.formatCurrency(tx.totalAmount),
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: cs.primary,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
         onTap: () => Navigator.push(
@@ -391,18 +425,15 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           Text('Belum ada transaksi bulan ini',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withOpacity(0.5),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   )),
           const SizedBox(height: 8),
           Text('Ketuk tombol + untuk menambah',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
-                        .onSurface
-                        .withOpacity(0.35),
+                        .onSurfaceVariant
+                        .withValues(alpha: 0.7),
                   )),
         ],
       ),

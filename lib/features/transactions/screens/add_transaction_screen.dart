@@ -525,14 +525,29 @@ class _ReceiptPreview extends StatelessWidget {
 // Header: tanggal, tempat, catatan
 // ─────────────────────────────────────────────────────────────
 
-class _HeaderSection extends StatelessWidget {
+class _HeaderSection extends StatefulWidget {
   final TransactionInput input;
   final AddTransactionNotifier notifier;
   const _HeaderSection({required this.input, required this.notifier});
 
   @override
+  State<_HeaderSection> createState() => _HeaderSectionState();
+}
+
+class _HeaderSectionState extends State<_HeaderSection> {
+  late bool _showNotes;
+
+  @override
+  void initState() {
+    super.initState();
+    _showNotes = widget.input.notes?.trim().isNotEmpty ?? false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final input = widget.input;
+    final notifier = widget.notifier;
     return Column(
       children: [
         InkWell(
@@ -572,14 +587,32 @@ class _HeaderSection extends StatelessWidget {
           decoration: _inputDec(context, 'Tempat (opsional)',
               icon: Icons.place_outlined),
         ),
-        const SizedBox(height: 12),
-        TextFormField(
-          initialValue: input.notes,
-          onChanged: notifier.setNotes,
-          maxLines: 2,
-          decoration:
-              _inputDec(context, 'Catatan (opsional)', icon: Icons.notes),
-        ),
+        const SizedBox(height: 8),
+        if (!_showNotes)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _showNotes = true),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah catatan'),
+              style: TextButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          )
+        else ...[
+          const SizedBox(height: 4),
+          TextFormField(
+            initialValue: input.notes,
+            onChanged: notifier.setNotes,
+            maxLines: 2,
+            decoration:
+                _inputDec(context, 'Catatan (opsional)', icon: Icons.notes),
+          ),
+        ],
       ],
     );
   }

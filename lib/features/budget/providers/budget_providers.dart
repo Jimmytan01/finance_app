@@ -21,6 +21,7 @@ class BudgetListNotifier extends AsyncNotifier<List<BudgetSummary>> {
   @override
   Future<List<BudgetSummary>> build() {
     ref.watch(syncTickProvider);
+    ref.watch(localDataTickProvider);
     final month = ref.watch(budgetMonthProvider);
     final userId = ref.watch(currentUserIdProvider);
     return ref

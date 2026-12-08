@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/utils/category_visuals.dart';
 import '../models/receipt_models.dart';
@@ -141,6 +142,7 @@ class TransactionDetailScreen extends ConsumerWidget {
               ref.invalidate(monthlyTransactionsProvider);
               ref.invalidate(monthlyCategorySummaryProvider);
               ref.invalidate(monthlyTotalProvider);
+              ref.read(localDataTickProvider.notifier).state++;
               if (context.mounted) Navigator.pop(context); // kembali ke list
             },
             child: const Text('Hapus'),
@@ -230,7 +232,7 @@ class _DetailBody extends ConsumerWidget {
                       Icon(
                         Icons.category_outlined,
                         size: 16,
-                        color: cs.onSurface.withOpacity(0.4),
+                        color: cs.onSurfaceVariant,
                       ),
                       const SizedBox(width: 6),
                     ] else if (CategoryVisuals.iconFromString(cat.icon) != null) ...[
@@ -248,14 +250,15 @@ class _DetailBody extends ConsumerWidget {
                           fontWeight: FontWeight.w500,
                           color: cat != null
                               ? CategoryVisuals.hexToColor(cat.color)
-                              : cs.onSurface.withOpacity(0.5)),
+                              : cs.onSurfaceVariant),
                     ),
                     const Spacer(),
                     Text(TransactionService.formatCurrency(catTotal),
                         style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: cs.onSurface.withOpacity(0.7))),
+                            color: cs.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()])),
                   ],
                 ),
               ),
@@ -282,6 +285,7 @@ class _DetailBody extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: cs.primary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
             ),
           ],
@@ -317,13 +321,13 @@ class _ItemRow extends StatelessWidget {
                   '${TransactionService.formatCurrency(item.unitPrice)}'
                   ' × ${_fmtQty(item.quantity)}',
                   style: TextStyle(
-                      fontSize: 12, color: cs.onSurface.withOpacity(0.5)),
+                      fontSize: 12, color: cs.onSurfaceVariant),
                 ),
                 if (hasDisc)
                   Text(
                     'Diskon: -${TransactionService.formatCurrency(item.discountAmount)}',
-                    style:
-                        TextStyle(fontSize: 12, color: Colors.green.shade600),
+                    style: TextStyle(
+                        fontSize: 12, color: context.financeColors.income),
                   ),
               ],
             ),
@@ -332,14 +336,18 @@ class _ItemRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(TransactionService.formatCurrency(item.subtotal),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  )),
               if (hasDisc)
                 Text(
                   TransactionService.formatCurrency(grossSub),
                   style: TextStyle(
                       fontSize: 11,
-                      color: cs.onSurface.withOpacity(0.35),
-                      decoration: TextDecoration.lineThrough),
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+                      decoration: TextDecoration.lineThrough,
+                      fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
             ],
           ),

@@ -9,6 +9,8 @@ import 'core/env/env.dart';
 import 'core/logging/app_logger.dart';
 import 'core/auth/auth_providers.dart';
 import 'core/providers/database_providers.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/bill/screens/bill_list_screen.dart';
 import 'features/categories/providers/category_providers.dart';
@@ -102,34 +104,20 @@ Future<void> _startApplication() async {
   AppLogger.info('Application started', scope: 'lifecycle');
 }
  
-class FinanceApp extends StatelessWidget {
+class FinanceApp extends ConsumerWidget {
   const FinanceApp({super.key});
- 
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
-      title:                      'SakuRapi',
+      title: 'SakuRapi',
       debugShowCheckedModeBanner: false,
-      theme:                      _buildTheme(Brightness.light),
-      darkTheme:                  _buildTheme(Brightness.dark),
-      themeMode:                  ThemeMode.system,
-      home:                       const AuthGate(),
-    );
-  }
- 
-  ThemeData _buildTheme(Brightness brightness) {
-    return ThemeData(
-      useMaterial3:    true,
-      brightness:      brightness,
-      colorSchemeSeed: const Color(0xFF5C6BC0),
-      appBarTheme: AppBarTheme(
-        centerTitle:            true,
-        elevation:              0,
-        scrolledUnderElevation: 0,
-        backgroundColor: brightness == Brightness.dark
-            ? const Color(0xFF1A1A2E)
-            : Colors.white,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
+      home: const AuthGate(),
     );
   }
 }
@@ -195,37 +183,47 @@ class _HomeShellState extends State<_HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_idx],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex:         _idx,
-        onDestinationSelected: (i) => setState(() => _idx = i),
-        destinations: const [
-          NavigationDestination(
-            icon:         Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label:        'Beranda',
+      body: IndexedStack(
+        index: _idx,
+        children: _screens,
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: context.colorScheme.outline, width: 1),
           ),
-          NavigationDestination(
-            icon:         Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
-            label:        'Riwayat',
-          ),
-          NavigationDestination(
-            icon:         Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart),
-            label:        'Laporan',
-          ),
-          NavigationDestination(
-            icon:         Icon(Icons.receipt_outlined),
-            selectedIcon: Icon(Icons.receipt),
-            label:        'Split Bill',
-          ),
-          NavigationDestination(
-            icon:         Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label:        'Profil',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: _idx,
+          onDestinationSelected: (i) => setState(() => _idx = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_outlined),
+              selectedIcon: Icon(Icons.history_rounded),
+              label: 'Riwayat',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_rounded),
+              label: 'Laporan',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long_rounded),
+              label: 'Split Bill',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'Profil',
+            ),
+          ],
+        ),
       ),
     );
   }

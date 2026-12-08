@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../features/transactions/services/transaction_service.dart';
 import '../providers/bill_providers.dart';
 import '../services/bill_service.dart';
@@ -73,11 +74,11 @@ class _SessionTile extends ConsumerWidget {
       margin:    const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       elevation: 0,
       shape:     RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: cs.outlineVariant.withOpacity(0.5)),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: context.financeColors.cardBorder),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap:        () => _openDetail(context, ref),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
@@ -87,8 +88,8 @@ class _SessionTile extends ConsumerWidget {
               width:  44,
               height: 44,
               decoration: BoxDecoration(
-                color:        cs.secondaryContainer,
-                borderRadius: BorderRadius.circular(10),
+                color:        cs.primaryContainer.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -97,7 +98,7 @@ class _SessionTile extends ConsumerWidget {
                         style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize:   16,
-                            color:      cs.onSecondaryContainer)),
+                            color:      cs.primary)),
                     Text(_shortMonth(session.date.month),
                         style: TextStyle(
                             fontSize: 10,

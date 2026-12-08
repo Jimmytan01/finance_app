@@ -339,20 +339,15 @@ class _GroupedList extends StatelessWidget {
                       monthLabel,
                       style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: Theme.of(ctx)
-                                .colorScheme
-                                .onSurface
-                                .withOpacity(0.55),
+                            color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                           ),
                     ),
                     const Spacer(),
                     Text(
                       TransactionService.formatCurrency(monthTotal),
                       style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
-                            color: Theme.of(ctx)
-                                .colorScheme
-                                .onSurface
-                                .withOpacity(0.55),
+                            color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                     ),
                   ],
@@ -380,11 +375,11 @@ class _HistoryTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(
           horizontal: 16, vertical: 2),
       leading: Container(
-        width:  38,
+        width: 38,
         height: 38,
         decoration: BoxDecoration(
-          color:        cs.secondaryContainer,
-          borderRadius: BorderRadius.circular(8),
+          color: cs.primaryContainer.withValues(alpha: 0.65),
+          borderRadius: BorderRadius.circular(10),
         ),
         child: Center(
           child: Text(
@@ -393,8 +388,8 @@ class _HistoryTile extends StatelessWidget {
             tx.date.day.toString(),
             style: TextStyle(
               fontWeight: FontWeight.w700,
-              fontSize:   15,
-              color:      cs.onSecondaryContainer,
+              fontSize: 15,
+              color: cs.primary,
             ),
           ),
         ),
@@ -402,7 +397,7 @@ class _HistoryTile extends StatelessWidget {
       title: Text(
         tx.placeName?.isNotEmpty == true ? tx.placeName! : 'Tanpa tempat',
         style: const TextStyle(
-            fontSize: 14, fontWeight: FontWeight.w500),
+            fontSize: 14, fontWeight: FontWeight.w600),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -410,15 +405,16 @@ class _HistoryTile extends StatelessWidget {
         TransactionService.formatDate(tx.date),
         style: TextStyle(
           fontSize: 11,
-          color:    cs.onSurface.withOpacity(0.45),
+          color: cs.onSurfaceVariant,
         ),
       ),
       trailing: Text(
         TransactionService.formatCurrency(tx.totalAmount),
         style: TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize:   14,
-          color:      cs.primary,
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+          color: cs.onSurface,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
       onTap: () => Navigator.push(

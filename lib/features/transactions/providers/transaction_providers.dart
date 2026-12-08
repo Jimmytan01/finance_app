@@ -19,6 +19,10 @@ import 'receipt_providers.dart';
 
 final syncTickProvider = StateProvider<int>((ref) => 0);
 
+/// Incremented after local transaction mutations so budget and report
+/// providers refresh immediately without waiting for remote sync.
+final localDataTickProvider = StateProvider<int>((ref) => 0);
+
 // ─────────────────────────────────────────────────────────────
 // Auth state (sementara — akan di-override di main.dart Phase 5)
 // ─────────────────────────────────────────────────────────────
@@ -211,6 +215,7 @@ class TransactionSubmitNotifier extends AsyncNotifier<void> {
           ref.invalidate(monthlyTransactionsProvider);
           ref.invalidate(monthlyCategorySummaryProvider);
           ref.invalidate(monthlyTotalProvider);
+          ref.read(localDataTickProvider.notifier).state++;
           state = const AsyncData<void>(null);
           return true;
         }
@@ -219,6 +224,7 @@ class TransactionSubmitNotifier extends AsyncNotifier<void> {
       ref.invalidate(monthlyTransactionsProvider);
       ref.invalidate(monthlyCategorySummaryProvider);
       ref.invalidate(monthlyTotalProvider);
+      ref.read(localDataTickProvider.notifier).state++;
       state = const AsyncData<void>(null);
       return true;
     } catch (error, stackTrace) {

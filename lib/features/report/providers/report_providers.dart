@@ -32,7 +32,8 @@ final reportRangeProvider =
 final monthlyTotalsProvider =
     FutureProvider.autoDispose<List<MonthlyTotal>>((ref) async {
   ref.watch(syncTickProvider);
- 
+  ref.watch(localDataTickProvider);
+
   final dao        = ref.watch(transactionDaoProvider);
   final userId     = ref.watch(currentUserIdProvider);
   final monthsBack = ref.watch(reportRangeProvider);
@@ -47,7 +48,8 @@ final monthlyTotalsProvider =
 final monthlyStatsProvider =
     FutureProvider.autoDispose<MonthlyStats>((ref) async {
   ref.watch(syncTickProvider);
- 
+  ref.watch(localDataTickProvider);
+
   final dao    = ref.watch(transactionDaoProvider);
   final userId = ref.watch(currentUserIdProvider);
   final month  = ref.watch(selectedMonthProvider);

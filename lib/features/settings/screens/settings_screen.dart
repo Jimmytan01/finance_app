@@ -8,6 +8,8 @@ import '../../../core/auth/auth_providers.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/database_providers.dart';
 import '../../../core/sync/sync_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_provider.dart';
 import '../../../features/categories/screens/manage_categories_screen.dart';
 import '../../../features/transactions/providers/transaction_providers.dart';
 import '../../../features/transactions/services/transaction_service.dart';
@@ -37,6 +39,14 @@ class SettingsScreen extends ConsumerWidget {
           _SyncActions(),
           const SizedBox(height: 24),
  
+          const _SettingsSection(
+            title: 'Tampilan',
+            tiles: [
+              _ThemeSelectorTile(),
+            ],
+          ),
+          const SizedBox(height: 16),
+
           _SettingsSection(
             title: 'Akun',
             tiles: [
@@ -98,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
                   color: Theme.of(context)
                       .colorScheme
                       .error
-                      .withOpacity(0.5)),
+                      .withValues(alpha: 0.5)),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
@@ -469,18 +479,14 @@ class _SettingsSection extends StatelessWidget {
           child: Text(title,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color:      Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withOpacity(0.5),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   )),
         ),
         Container(
           decoration: BoxDecoration(
-            color:        Theme.of(context)
-                .colorScheme
-                .surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: context.financeColors.cardBorder),
           ),
           child: Column(children: tiles),
         ),
@@ -509,12 +515,12 @@ class _SettingsTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return ListTile(
       leading: Icon(icon,
-          size:  20,
-          color: color ?? cs.onSurface.withOpacity(0.6)),
-      title:    Text(title, style: const TextStyle(fontSize: 14)),
+          size: 20,
+          color: color ?? cs.onSurfaceVariant),
+      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
       subtitle: Text(subtitle,
           style: TextStyle(
-              fontSize: 12, color: cs.onSurface.withOpacity(0.45))),
+              fontSize: 12, color: cs.onSurfaceVariant)),
       trailing: isLoading
           ? const SizedBox(
               width: 18,
@@ -523,11 +529,70 @@ class _SettingsTile extends StatelessWidget {
             )
           : onTap != null
               ? Icon(Icons.chevron_right,
-                  size: 16, color: cs.onSurface.withOpacity(0.3))
+                  size: 16, color: cs.onSurfaceVariant)
               : null,
       onTap: isLoading ? null : onTap,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12)),
+          borderRadius: BorderRadius.circular(16)),
+    );
+  }
+}
+
+class _ThemeSelectorTile extends ConsumerWidget {
+  const _ThemeSelectorTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    final cs = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.palette_outlined, size: 20, color: cs.primary),
+              const SizedBox(width: 12),
+              const Text(
+                'Tema Aplikasi',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text('Sistem'),
+                  icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text('Terang'),
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text('Gelap'),
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                ),
+              ],
+              selected: {mode},
+              onSelectionChanged: (selected) {
+                ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(selected.first);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

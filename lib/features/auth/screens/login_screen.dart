@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/auth/auth_providers.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/theme/app_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -51,56 +52,70 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 40),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 24),
 
-              // ── Logo / header ────────────────────────
-              Image.asset(
-                'assets/branding/splash_logo_sakurapi_512.png',
-                width: 56,
-                height: 56,
-              ),
-              const SizedBox(height: 16),
-              Text('SakuRapi',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      )),
-              const SizedBox(height: 6),
-              Text(
-                'Catat pengeluaranmu, kendalikan keuanganmu.',
-                style: TextStyle(
-                    color: cs.onSurface.withOpacity(0.5), fontSize: 14),
-              ),
-              const SizedBox(height: 40),
-
-              // ── Tab masuk / daftar ───────────────────
-              Container(
-                decoration: BoxDecoration(
-                  color:        cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TabBar(
-                  controller:   _tabCtrl,
-                  indicator:    BoxDecoration(
-                    color:        cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(10),
+                  // ── Logo / header ────────────────────────
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: cs.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: context.financeColors.cardBorder),
+                    ),
+                    child: Image.asset(
+                      'assets/branding/splash_logo_sakurapi_512.png',
+                      width: 44,
+                      height: 44,
+                    ),
                   ),
-                  indicatorSize:   TabBarIndicatorSize.tab,
-                  dividerColor:    Colors.transparent,
-                  labelColor:      cs.onPrimaryContainer,
-                  unselectedLabelColor: cs.onSurface.withOpacity(0.5),
-                  labelStyle:      const TextStyle(fontWeight: FontWeight.w600),
-                  onTap:           (_) => setState(() {}),
-                  tabs: const [
-                    Tab(text: 'Masuk'),
-                    Tab(text: 'Daftar'),
-                  ],
-                ),
-              ),
+                  const SizedBox(height: 16),
+                  Text('SakuRapi',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.6,
+                          )),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Catat pengeluaranmu, kendalikan keuanganmu.',
+                    style: TextStyle(
+                        color: cs.onSurfaceVariant, fontSize: 14),
+                  ),
+                  const SizedBox(height: 32),
+
+                  // ── Tab masuk / daftar ───────────────────
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: TabBar(
+                      controller: _tabCtrl,
+                      indicator: BoxDecoration(
+                        color: cs.surface,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: context.financeColors.cardBorder),
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      dividerColor: Colors.transparent,
+                      labelColor: cs.onSurface,
+                      unselectedLabelColor: cs.onSurfaceVariant,
+                      labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      onTap: (_) => setState(() {}),
+                      tabs: const [
+                        Tab(text: 'Masuk'),
+                        Tab(text: 'Daftar'),
+                      ],
+                    ),
+                  ),
               const SizedBox(height: 24),
 
               // ── Form ─────────────────────────────────
@@ -163,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(
-                                color: cs.outline.withOpacity(0.4))),
+                                color: cs.outline.withValues(alpha: 0.6))),
                       ),
                       validator: (v) {
                         if (v == null || v.isEmpty) {
@@ -211,14 +226,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: 12,
-                      color:    cs.onSurface.withOpacity(0.35)),
+                      color: cs.onSurfaceVariant),
                 ),
               ),
             ],
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
   }
 
   Future<void> _submit() async {

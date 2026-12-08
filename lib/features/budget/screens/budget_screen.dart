@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../../transactions/services/transaction_service.dart';
 import '../models/budget_models.dart';
@@ -208,13 +209,22 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   Widget _budgetCard(BudgetSummary budget) {
     final ratio = budget.progress.usageRatio;
     final threshold = budget.progress.reachedThresholds;
-    final alert = threshold.contains(100)
+    final cs = Theme.of(context).colorScheme;
+    final fc = context.financeColors;
+    final isOver = threshold.contains(100);
+    final isWarning = !isOver && threshold.contains(80);
+    final statusColor = isOver
+        ? fc.expense
+        : isWarning
+            ? fc.warning
+            : cs.primary;
+    final alert = isOver
         ? 'Batas anggaran tercapai'
-        : threshold.contains(80)
+        : isWarning
             ? 'Anggaran hampir habis'
             : null;
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -224,47 +234,96 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
               children: [
                 Expanded(
                   child: Text(budget.categoryName,
-                      style: Theme.of(context).textTheme.titleSmall),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          )),
                 ),
                 IconButton(
                   tooltip: 'Edit anggaran',
                   onPressed: () => _edit(budget),
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
                 ),
                 IconButton(
                   tooltip: 'Hapus anggaran',
                   onPressed: () => _confirmDelete(budget),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(Icons.delete_outline, size: 20),
                 ),
               ],
             ),
-            Text(
-              '${TransactionService.formatCurrency(budget.spentAmount)} dari ${TransactionService.formatCurrency(budget.limitAmount)}',
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${TransactionService.formatCurrency(budget.spentAmount)} dari ${TransactionService.formatCurrency(budget.limitAmount)}',
+                  style: TextStyle(
+                    color: cs.onSurfaceVariant,
+                    fontSize: 13,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  '${(ratio * 100).round()}% terpakai',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    color: statusColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text('${(ratio * 100).round()}% terpakai'),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: ratio.clamp(0.0, 1.0),
+                minHeight: 8,
+                backgroundColor: cs.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+              ),
+            ),
             const SizedBox(height: 8),
-            LinearProgressIndicator(value: ratio.clamp(0.0, 1.0)),
-            const SizedBox(height: 6),
             Text(
               'Sisa ${TransactionService.formatCurrency(budget.progress.remainingAmount)}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             if (alert != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    Icons.notifications_active_outlined,
-                    color: Theme.of(context).colorScheme.tertiary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(alert),
-                ],
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isOver ? fc.expenseContainer : fc.warningContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.notifications_active_outlined,
+                      size: 16,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      alert,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: statusColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Notifikasi sistem'),
+              title: const Text('Notifikasi sistem', style: TextStyle(fontSize: 14)),
               value: budget.notificationsEnabled,
               onChanged: (value) => _setNotifications(budget, value),
             ),
