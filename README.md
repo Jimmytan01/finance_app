@@ -58,6 +58,28 @@ Fitur berikut adalah cakupan realistis yang diselesaikan dalam 12 pertemuan peng
 
 ---
 
+## Konfigurasi tautan reset password
+
+Supabase harus mengizinkan alamat callback aplikasi agar tautan pemulihan kembali
+ke halaman reset password:
+
+- Di **Authentication → URL Configuration → Redirect URLs**, tambahkan URL web
+  aplikasi, misalnya `https://domain-aplikasi/`, dan URL lokal web yang dipakai
+  saat pengembangan, misalnya `http://localhost:port/`.
+- Atur **Site URL** ke alamat web produksi aplikasi. Untuk aplikasi native,
+  tambahkan `sakurapi://reset-callback` ke daftar Redirect URLs.
+- Template email pemulihan harus mengarahkan pengguna melalui URL konfirmasi
+  Supabase (`{{ .ConfirmationURL }}`).
+
+Web selalu kembali ke root origin aplikasi agar callback tidak diarahkan ke
+path halaman yang tidak dikenal oleh hosting. Android/iOS menggunakan skema
+`sakurapi`. Aplikasi Windows mendaftarkan skema itu untuk pengguna Windows saat
+aplikasi dibuka, lalu meneruskan link ke proses aplikasi yang sedang berjalan.
+Klik link di perangkat yang sama dengan perangkat yang meminta reset agar
+verifikasi PKCE dapat menggunakan penyimpanan sesi yang benar.
+
+---
+
 ## Fitur yang Tidak Dikerjakan
 
 Untuk menjaga cakupan tetap realistis dalam 12 pertemuan, fitur berikut secara sadar **tidak** dimasukkan ke dalam scope:

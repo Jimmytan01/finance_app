@@ -29,6 +29,14 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
   return ref.watch(authServiceProvider).authStateStream;
 });
 
+/// Menahan AuthGate agar tetap di layar login selama proses
+/// verifikasi OTP reset password berlangsung.
+final isResettingPasswordProvider = StateProvider<bool>((ref) => false);
+
+/// Menjaga form pemulihan tetap terbuka selama Supabase mengirim event
+/// userUpdated dan signedOut ketika password berhasil diubah.
+final isPasswordRecoveryFlowProvider = StateProvider<bool>((ref) => false);
+
 final currentUserProvider = Provider<User?>((ref) {
   final authAsync = ref.watch(authStateProvider);
   return authAsync.valueOrNull?.session?.user ??

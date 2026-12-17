@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/auth/auth_providers.dart';
+import '../../../core/auth/auth_service.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -190,6 +191,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         return null;
                       },
                     ),
+                    if (!_isRegisterTab) ...[
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed:
+                              _isLoading ? null : _showForgotPasswordSheet,
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Lupa password?'),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
 
                     // Tombol submit
@@ -277,7 +296,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         await auth.registerDevice();
       }
     } on AuthException catch (e) {
-      if (mounted) _showError(_friendlyAuthError(e.message));
+      if (mounted) _showError(friendlyAuthError(e.message));
     } catch (e, stackTrace) {
       AppLogger.error(
         'Authentication request failed unexpectedly',
@@ -299,21 +318,409 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     ));
   }
 
-  // Terjemahkan pesan error Supabase yang teknis jadi bahasa manusia
-  String _friendlyAuthError(String raw) {
-    if (raw.contains('Invalid login credentials')) {
-      return 'Email atau password salah';
+  Future<void> _showForgotPasswordSheet() async {
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => _ForgotPasswordSheet(
+        initialEmail: _emailCtrl.text.trim(),
+      ),
+    );
+
+    if (result != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
-    if (raw.contains('Email not confirmed')) {
-      return 'Verifikasi email dulu sebelum masuk';
+  }
+}
+
+class _ForgotPasswordSheet extends ConsumerStatefulWidget {
+  final String initialEmail;
+
+  const _ForgotPasswordSheet({required this.initialEmail});
+
+  @override
+  ConsumerState<_ForgotPasswordSheet> createState() =>
+      _ForgotPasswordSheetState();
+}
+
+class _ForgotPasswordSheetState extends ConsumerState<_ForgotPasswordSheet> {
+  final _emailFormKey = GlobalKey<FormState>();
+  final _otpFormKey = GlobalKey<FormState>();
+  late final TextEditingController _emailCtrl;
+  final _otpCtrl = TextEditingController();
+  final _newPassCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
+
+  bool _isLoading = false;
+  bool _emailSent = false;
+  bool _showOtpStep = false;
+  bool _showNewPassword = false;
+  bool _showConfirmPassword = false;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailCtrl = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _otpCtrl.dispose();
+    _newPassCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + bottomInset),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Reset Password',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _showOtpStep
+                  ? 'Masukkan kode OTP dari email dan buat password baru.'
+                  : 'Masukkan email akunmu untuk menerima link atau kode reset password.',
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14),
+            ),
+            const SizedBox(height: 16),
+            if (_emailSent) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Instruksi reset password telah dikirim ke ${_emailCtrl.text.trim()}. Cek inbox atau folder spam.',
+                  style: TextStyle(
+                    color: cs.onPrimaryContainer,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (_errorText != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: TextStyle(
+                    color: cs.onErrorContainer,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (!_showOtpStep)
+              Form(
+                key: _emailFormKey,
+                child: Column(
+                  children: [
+                    _FormField(
+                      controller: _emailCtrl,
+                      label: 'Email',
+                      icon: Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Email tidak boleh kosong';
+                        }
+                        if (!v.contains('@')) {
+                          return 'Format email tidak valid';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _isLoading ? null : _sendResetEmail,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(_emailSent ? 'Kirim Ulang Email' : 'Kirim Email Reset'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () => setState(() {
+                                _errorText = null;
+                                _showOtpStep = true;
+                              }),
+                      child: const Text('Sudah punya kode OTP? Masukkan kode'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Form(
+                key: _otpFormKey,
+                child: Column(
+                  children: [
+                    _FormField(
+                      controller: _emailCtrl,
+                      label: 'Email',
+                      icon: Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Email tidak boleh kosong';
+                        }
+                        if (!v.contains('@')) {
+                          return 'Format email tidak valid';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _FormField(
+                      controller: _otpCtrl,
+                      label: 'Kode OTP',
+                      icon: Icons.pin_outlined,
+                      keyboardType: TextInputType.number,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Kode OTP tidak boleh kosong';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _newPassCtrl,
+                      obscureText: !_showNewPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Password baru',
+                        prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _showNewPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _showNewPassword = !_showNewPassword,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: cs.outline.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.isEmpty) {
+                          return 'Password baru tidak boleh kosong';
+                        }
+                        if (v.length < 8) {
+                          return 'Password minimal 8 karakter';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _confirmPassCtrl,
+                      obscureText: !_showConfirmPassword,
+                      decoration: InputDecoration(
+                        labelText: 'Konfirmasi password baru',
+                        prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _showConfirmPassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () => setState(
+                            () => _showConfirmPassword = !_showConfirmPassword,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: cs.outline.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.isEmpty) {
+                          return 'Konfirmasi password tidak boleh kosong';
+                        }
+                        if (v != _newPassCtrl.text) {
+                          return 'Konfirmasi password tidak cocok';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _isLoading ? null : _verifyOtpAndReset,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Simpan Password Baru'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () => setState(() {
+                                _errorText = null;
+                                _showOtpStep = false;
+                              }),
+                      child: const Text('Kembali ke kirim email'),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sendResetEmail() async {
+    if (!(_emailFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
+
+    try {
+      final auth = ref.read(authServiceProvider);
+      await auth.resetPasswordForEmail(_emailCtrl.text.trim());
+      if (mounted) {
+        setState(() {
+          _emailSent = true;
+        });
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorText = friendlyAuthError(e.message));
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'Reset password email request failed unexpectedly',
+        scope: 'auth',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      if (mounted) {
+        setState(() => _errorText = 'Terjadi kesalahan: $e');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
-    if (raw.contains('User already registered')) {
-      return 'Email ini sudah terdaftar, silakan masuk';
+  }
+
+  Future<void> _verifyOtpAndReset() async {
+    if (!(_otpFormKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorText = null;
+    });
+
+    final resettingNotifier = ref.read(isResettingPasswordProvider.notifier);
+    resettingNotifier.state = true;
+
+    try {
+      final auth = ref.read(authServiceProvider);
+      await auth.verifyRecoveryOtp(
+        email: _emailCtrl.text.trim(),
+        token: _otpCtrl.text.trim(),
+      );
+      await auth.updatePassword(_newPassCtrl.text);
+      await auth.signOut();
+
+      if (mounted) {
+        Navigator.of(context).pop(
+          'Password berhasil direset. Silakan masuk dengan password baru.',
+        );
+      }
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorText = friendlyAuthError(e.message));
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'OTP password reset failed unexpectedly',
+        scope: 'auth',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      if (mounted) {
+        setState(() => _errorText = 'Terjadi kesalahan: $e');
+      }
+    } finally {
+      resettingNotifier.state = false;
+      if (mounted) setState(() => _isLoading = false);
     }
-    if (raw.contains('Password should be at least')) {
-      return 'Password terlalu pendek (minimal 8 karakter)';
-    }
-    return raw;
   }
 }
 

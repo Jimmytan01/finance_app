@@ -18,16 +18,69 @@ Aplikasi pencatat keuangan pribadi, offline-first, multi-device (desktop + mobil
 
 ## Prinsip Arsitektur: Local-First, Sync Second
 
-Semua baca dan tulis data **selalu** lewat SQLite lokal terlebih dahulu. Supabase adalah *source of truth* untuk sinkronisasi antar device, bukan jalur utama tempat UI mengambil data.
+Semua baca dan tulis data fitur dilakukan melalui SQLite lokal terlebih dahulu. Supabase menyinkronkan data antarperangkat; UI tidak mengambil transaksi langsung dari API.
 
-```
-WRITE:  UI → SQLite lokal → SyncQueue → Supabase (kalau online)
-READ:   UI ← SQLite lokal (selalu, tanpa syarat online)
-PULL:   App start / reconnect / realtime event → Supabase → SQLite lokal
-PUSH:   SyncQueue flusher → Supabase (debounced 500ms setelah tiap write)
+```mermaid
+flowchart LR
+  subgraph APP["Aplikasi Flutter (Windows / Android / iOS)"]
+    direction TB
+    UI["UI: AuthGate, screens, forms"]
+    STATE["Riverpod: auth state, providers, notifiers, sync status"]
+    AUTH_SERVICE["AuthService"]
+    FEATURE["Feature services: validasi, aturan bisnis, sync-aware writes"]
+    REPO["Repositories"]
+    DAO["Drift DAOs"]
+    LOCAL[("SQLite / Drift<br/>transactions, items, bills, categories, budgets,<br/>devices, sync_queue, receipt metadata & queue")]
+    TRIGGER["App start · sync manual · koneksi pulih"]
+    SYNC["SyncNotifier + SyncService<br/>push queue → pull delta → reconcile delete"]
+    PICKER["Camera / gallery<br/>image_picker + izin kamera"]
+    RECEIPT["ReceiptAttachmentService<br/>+ ReceiptRepository"]
+    FILES[("File lokal<br/>app support / receipts")]
+    RECEIPT_SYNC["ReceiptStorageSyncService"]
+  end
+
+  AUTH[("Supabase Auth")]
+  PG[("Supabase Postgres<br/>transactions, items, bills, categories,<br/>budgets, devices, receipt metadata")]
+  REALTIME["Supabase Realtime"]
+  STORAGE[("Supabase Storage<br/>bucket: transaction-receipts")]
+
+  UI -->|interaksi & input| STATE
+  STATE -->|login / register| AUTH_SERVICE
+  AUTH_SERVICE -->|auth request| AUTH
+  AUTH -->|session / auth events| STATE
+  AUTH_SERVICE -->|registrasi device| PG
+
+  STATE -->|query data lokal| REPO
+  STATE -->|submit form| FEATURE
+  FEATURE -->|validasi & operasi data| REPO
+  REPO <-->|query / write| DAO
+  DAO <-->|baca / tulis| LOCAL
+  STATE -->|render state| UI
+
+  FEATURE -.->|enqueue setelah write lokal| SYNC
+  TRIGGER --> SYNC
+  STATE -->|user session aktif| SYNC
+  LOCAL -->|operasi tertunda| SYNC
+  SYNC -->|simpan queue / terapkan hasil pull| LOCAL
+  SYNC -->|upsert / delete| PG
+  PG -->|delta data| SYNC
+  PG --> REALTIME
+  REALTIME -.->|event perubahan| SYNC
+  SYNC -->|status stream + syncTick| STATE
+
+  UI --> PICKER --> RECEIPT
+  RECEIPT -->|salin foto| FILES
+  RECEIPT -->|metadata + upload queue| LOCAL
+  RECEIPT_SYNC <-->|metadata & antrean| LOCAL
+  RECEIPT_SYNC <-->|file lokal| FILES
+  RECEIPT_SYNC -->|upload / delete foto| STORAGE
+  RECEIPT_SYNC -->|upsert / pull metadata| PG
+  REALTIME -.->|event metadata struk| RECEIPT_SYNC
 ```
 
-Konsekuensi dari prinsip ini: app tetap 100% berfungsi tanpa internet. Transaksi, split bill, dan laporan semuanya bisa dibuat dan dilihat offline. Sync hanya menambahkan lapisan konsistensi antar device di atas itu.
+Konsekuensi dari prinsip ini: transaksi, split bill, dan laporan bisa dibaca dari data lokal tanpa menunggu API. Saat online, antrean perubahan didorong ke Supabase dan data terbaru ditarik kembali; Riverpod menyegarkan provider lewat `syncTickProvider`.
+
+Foto struk saat ini hanya dilampirkan, disimpan lokal, lalu disinkronkan ke Supabase Storage beserta metadatanya. OCR dan pengisian form otomatis belum diimplementasikan.
 
 ---
 

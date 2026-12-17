@@ -50,6 +50,47 @@ class AuthService {
     // offline dan ingin tetap akses datanya. Data akan di-clear
     // hanya kalau user eksplisit memilih "Hapus data lokal" di settings.
   }
+
+  static const String passwordResetRedirectUrl = 'sakurapi://reset-callback';
+
+  /// Callback harus selalu kembali ke entry point aplikasi, bukan path layar
+  /// yang kebetulan sedang dibuka. Path yang tidak dikenal oleh hosting web
+  /// sering berakhir sebagai halaman kosong sebelum Flutter sempat berjalan.
+  static String get webPasswordResetRedirectUrl {
+    return buildWebPasswordResetRedirectUrl(Uri.base);
+  }
+
+  @visibleForTesting
+  static String buildWebPasswordResetRedirectUrl(Uri currentUri) {
+    return Uri(
+      scheme: currentUri.scheme,
+      host: currentUri.host,
+      port: currentUri.hasPort ? currentUri.port : null,
+      path: '/',
+    ).toString();
+  }
+
+  // ── Reset Password ────────────────────────────────────────
+  Future<void> resetPasswordForEmail(String email, {String? redirectTo}) =>
+      _supabase.auth.resetPasswordForEmail(
+        email,
+        redirectTo: redirectTo ??
+            (kIsWeb ? webPasswordResetRedirectUrl : passwordResetRedirectUrl),
+      );
+
+  Future<AuthResponse> verifyRecoveryOtp({
+    required String email,
+    required String token,
+  }) =>
+      _supabase.auth.verifyOTP(
+        email: email,
+        token: token,
+        type: OtpType.recovery,
+      );
+
+  Future<void> updatePassword(String newPassword) async {
+    await _supabase.auth.updateUser(UserAttributes(password: newPassword));
+  }
  
   // ── Device registration ────────────────────────────────────
   // Dipanggil sekali setelah login berhasil. Kalau device ini sudah
@@ -141,4 +182,32 @@ class AuthService {
  
     return row?.id;
   }
+}
+
+/// Terjemahkan pesan error Supabase Auth menjadi pesan yang ramah pengguna.
+String friendlyAuthError(String raw) {
+  if (raw.contains('Invalid login credentials')) {
+    return 'Email atau password salah';
+  }
+  if (raw.contains('Email not confirmed')) {
+    return 'Verifikasi email dulu sebelum masuk';
+  }
+  if (raw.contains('User already registered')) {
+    return 'Email ini sudah terdaftar, silakan masuk';
+  }
+  if (raw.contains('Password should be at least')) {
+    return 'Password terlalu pendek (minimal 8 karakter)';
+  }
+  if (raw.contains('New password should be different')) {
+    return 'Password baru tidak boleh sama dengan password lama';
+  }
+  if (raw.contains('Token has expired or is invalid') ||
+      raw.contains('Invalid token')) {
+    return 'Kode OTP tidak valid atau sudah kedaluwarsa';
+  }
+  if (raw.contains('Email rate limit exceeded') ||
+      raw.contains('For security purposes')) {
+    return 'Terlalu banyak permintaan, coba lagi beberapa saat lagi';
+  }
+  return raw;
 }

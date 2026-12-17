@@ -596,8 +596,7 @@ class _HeaderSectionState extends State<_HeaderSection> {
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Tambah catatan'),
               style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -683,13 +682,87 @@ class _ItemCardState extends State<_ItemCard> {
     ));
   }
 
+  void _changeQuantity(int change) {
+    final current = double.tryParse(_qtyCtrl.text) ?? 1;
+    final next =
+        change < 0 ? (current - 1 < 1 ? 1 : current - 1) : current + change;
+    final text = next % 1 == 0
+        ? next.toStringAsFixed(0)
+        : next
+            .toStringAsFixed(3)
+            .replaceFirst(RegExp(r'0+$'), '')
+            .replaceFirst(RegExp(r'\.$'), '');
+    _qtyCtrl.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _emitBasic();
+  }
+
+  Widget _buildPriceField(BuildContext context) => TextFormField(
+        key: ValueKey('transaction-item-price-${widget.index}'),
+        controller: _priceCtrl,
+        onChanged: (_) => _emitBasic(),
+        validator: (value) {
+          final price = double.tryParse(value ?? '');
+          return price != null && price > 0
+              ? null
+              : 'Harga harus lebih dari 0.';
+        },
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: _inputDec(context, 'Harga satuan (Rp) *',
+            icon: Icons.payments_outlined),
+      );
+
+  Widget _buildQuantityField(BuildContext context) {
+    final quantity = double.tryParse(_qtyCtrl.text) ?? 1;
+
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Kurangi jumlah (minimum 1)',
+          onPressed: quantity > 1 ? () => _changeQuantity(-1) : null,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.remove_circle_outline),
+        ),
+        Expanded(
+          child: TextFormField(
+            key: ValueKey('transaction-item-quantity-${widget.index}'),
+            controller: _qtyCtrl,
+            textAlign: TextAlign.center,
+            onChanged: (_) => _emitBasic(),
+            validator: (value) {
+              final quantity = double.tryParse(value ?? '');
+              return quantity != null && quantity > 0
+                  ? null
+                  : 'Jumlah harus lebih dari 0.';
+            },
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,3}'))
+            ],
+            decoration: _inputDec(context, 'Jumlah *'),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Tambah jumlah',
+          onPressed: () => _changeQuantity(1),
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: const Icon(Icons.add_circle_outline),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final item = widget.item;
 
-    final sortedCats = [...widget.categories]
-      ..sort((a, b) {
+    final sortedCats = [...widget.categories]..sort((a, b) {
         if (a.isDefault != b.isDefault) return a.isDefault ? -1 : 1;
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
@@ -838,49 +911,28 @@ class _ItemCardState extends State<_ItemCard> {
             ),
             const SizedBox(height: 10),
 
-            // Harga satuan + jumlah
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    key: ValueKey('transaction-item-price-${widget.index}'),
-                    controller: _priceCtrl,
-                    onChanged: (_) => _emitBasic(),
-                    validator: (value) {
-                      final price = double.tryParse(value ?? '');
-                      return price != null && price > 0
-                          ? null
-                          : 'Harga harus lebih dari 0.';
-                    },
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _inputDec(context, 'Harga satuan (Rp) *',
-                        icon: Icons.payments_outlined),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: TextFormField(
-                    controller: _qtyCtrl,
-                    onChanged: (_) => _emitBasic(),
-                    validator: (value) {
-                      final quantity = double.tryParse(value ?? '');
-                      return quantity != null && quantity > 0
-                          ? null
-                          : 'Jumlah harus lebih dari 0.';
-                    },
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d+\.?\d{0,3}'))
+            // Harga dan quantity menyesuaikan lebar form. Di layar sempit,
+            // quantity mendapat satu baris penuh agar tombol tetap mudah ditekan.
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 600) {
+                  return Column(
+                    children: [
+                      _buildPriceField(context),
+                      const SizedBox(height: 10),
+                      _buildQuantityField(context),
                     ],
-                    decoration: _inputDec(context, 'Jumlah *'),
-                  ),
-                ),
-              ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: _buildPriceField(context)),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 2, child: _buildQuantityField(context)),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 10),
 

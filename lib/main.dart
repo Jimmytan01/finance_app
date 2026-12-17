@@ -12,6 +12,8 @@ import 'core/providers/database_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/reset_password_screen.dart';
+import 'features/auth/screens/reset_password_link_error_screen.dart';
 import 'features/bill/screens/bill_list_screen.dart';
 import 'features/categories/providers/category_providers.dart';
 import 'features/history/screens/history_screen.dart';
@@ -61,14 +63,23 @@ Future<void> _startApplication() async {
 
   // Supabase harus di-init sebelum runApp karena banyak provider
   // yang bergantung pada Supabase.instance.client
-  await Supabase.initialize(
-    url:       Env.supabaseUrl,
-    anonKey:   Env.supabaseAnonKey,
-    // authOptions: mengaktifkan session persistence di device
-    authOptions: const FlutterAuthClientOptions(
-      authFlowType: AuthFlowType.pkce,
-    ),
-  );
+  try {
+    await Supabase.initialize(
+      url: Env.supabaseUrl,
+      anonKey: Env.supabaseAnonKey,
+      // authOptions: mengaktifkan session persistence di device
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+      ),
+    );
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Supabase initialization failed',
+      scope: 'auth',
+      error: e,
+      stackTrace: stackTrace,
+    );
+  }
 
   runApp(
     ProviderScope(
@@ -118,6 +129,9 @@ class FinanceApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       home: const AuthGate(),
+      onGenerateRoute: (_) => MaterialPageRoute<void>(
+        builder: (_) => const AuthGate(),
+      ),
     );
   }
 }
@@ -135,23 +149,37 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authAsync = ref.watch(authStateProvider);
- 
+    final isResettingPassword = ref.watch(isResettingPasswordProvider);
+    final isPasswordRecoveryFlow = ref.watch(isPasswordRecoveryFlowProvider);
+
     return authAsync.when(
       // Loading awal — cek apakah ada session yang tersimpan
       loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
- 
-      error: (_, __) => const LoginScreen(),
- 
+
+      // Auth callback failures are emitted as errors on Supabase's auth stream.
+      // Make expired/mismatched recovery links actionable instead of silently
+      // dropping the user at login or leaving the callback page blank.
+      error: (_, __) => const ResetPasswordLinkErrorScreen(),
+
       data: (authState) {
+        if (isResettingPassword) {
+          return const LoginScreen();
+        }
+
+        if (isPasswordRecoveryFlow ||
+            authState.event == AuthChangeEvent.passwordRecovery) {
+          return const ResetPasswordScreen();
+        }
+
         // Ada session aktif → masuk ke app
         if (authState.session != null) {
           // Pastikan SyncNotifier sudah aktif
           ref.watch(syncNotifierProvider);
           return const _HomeShell();
         }
- 
+
         // Tidak ada session → tampilkan login
         return const LoginScreen();
       },
