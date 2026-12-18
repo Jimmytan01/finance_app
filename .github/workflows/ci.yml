@@ -50,7 +50,7 @@ jobs:
             'SUPABASE_ANON_KEY=ci-placeholder-key'
           ) | Set-Content -Path .env -Encoding utf8
       - run: flutter pub get
-      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart run build_runner build --build-filter='lib/core/env/env.g.dart'
       - name: Enable Windows desktop
         if: runner.os == 'Windows'
         run: flutter config --enable-windows-desktop
