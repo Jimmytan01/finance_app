@@ -50,7 +50,26 @@ jobs:
             'SUPABASE_ANON_KEY=ci-placeholder-key'
           ) | Set-Content -Path .env -Encoding utf8
       - run: flutter pub get
-      - run: dart run build_runner build --build-filter='lib/core/env/env.g.dart'
+      - name: Generate env.dart safely
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $databaseOutput = 'lib/core/database/app_database.g.dart'
+          $databaseBackup = Join-Path $env:RUNNER_TEMP 'app_database.g.dart'
+          Copy-Item -LiteralPath $databaseOutput -Destination $databaseBackup -Force
+          try {
+            Remove-Item -LiteralPath $databaseOutput -Force
+            dart run build_runner build --delete-conflicting-outputs --build-filter=lib/core/env/env.g.dart
+            if ($LASTEXITCODE -ne 0) {
+              throw "build_runner failed with exit code $LASTEXITCODE"
+            }
+          }
+          finally {
+            if (Test-Path -LiteralPath $databaseBackup) {
+              Copy-Item -LiteralPath $databaseBackup -Destination $databaseOutput -Force
+              Remove-Item -LiteralPath $databaseBackup -Force
+            }
+          }
       - name: Enable Windows desktop
         if: runner.os == 'Windows'
         run: flutter config --enable-windows-desktop
